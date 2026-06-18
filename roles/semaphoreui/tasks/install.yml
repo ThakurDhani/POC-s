@@ -1,0 +1,38 @@
+---
+- name: Ensure semaphore system group exists
+  ansible.builtin.group:
+    name: "{{ semaphore_group }}"
+    system: true
+
+- name: Create semaphore system user
+  ansible.builtin.user:
+    name: "{{ semaphore_user }}"
+    group: "{{ semaphore_group }}"
+    system: true
+    create_home: false
+    shell: /usr/sbin/nologin
+
+- name: Create Semaphore directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: "{{ semaphore_user }}"
+    group: "{{ semaphore_group }}"
+    mode: "0755"
+  loop:
+    - "{{ semaphore_install_dir }}"
+    - "{{ semaphore_config_dir }}"
+    - "{{ semaphore_data_dir }}"
+
+- name: Extract Semaphore release archive
+  ansible.builtin.unarchive:
+    src: "https://github.com/ansible-semaphore/semaphore/releases/download/v{{ semaphore_version }}/semaphore_{{ semaphore_version }}_linux_amd64.tar.gz"
+    dest: "{{ semaphore_install_dir }}"
+    remote_src: true
+
+- name: Allow semaphore to bind to privileged ports (80/443)
+  ansible.builtin.command: >
+    setcap 'cap_net_bind_service=+ep' {{ semaphore_install_dir }}/semaphore
+  when:
+    - semaphore_port | int == 443
+    - semaphore_user != 'root'

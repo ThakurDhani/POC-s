@@ -1,0 +1,99 @@
+{
+{% if semaphore_db_dialect == "postgres" %}
+  "postgres": {
+    "host": "{{ pg_host }}:{{ pg_port }}",
+    "user": "{{ pg_user }}",
+    "pass": "{{ pg_pass }}",
+    "name": "{{ pg_db }}",
+    "options": null
+  },
+{% endif %}
+{% if semaphore_db_dialect == "mysql" %}
+  "mysql": {
+    "host": "{{ mysql_host }}:{{ mysql_port }}",
+    "user": "{{ mysql_user }}",
+    "pass": "{{ mysql_pass }}",
+    "name": "{{ mysql_db }}",
+    "options": null
+  },
+{% endif %}
+  "bolt": {
+    "host": "",
+    "user": "",
+    "pass": "",
+    "name": "",
+    "options": null
+  },
+  "dialect": "{{ semaphore_db_dialect }}",
+  "port": "3000",
+  "interface": "",
+
+  "auth": {
+    "type": "{{ semaphore_auth_provider }}"
+  },
+
+{% if semaphore_auth_provider == "ldap" %}
+  "ldap": {
+    "enable": {{ semaphore_ldap_enable | lower }},
+    "binddn": "{{ semaphore_ldap_binddn }}",
+    "bindpassword": "{{ semaphore_ldap_bindpassword }}",
+    "server": "{{ semaphore_ldap_server }}",
+    "searchdn": "{{ semaphore_ldap_searchdn }}",
+    "searchfilter": "{{ semaphore_ldap_searchfilter }}",
+    "needtls": {{ semaphore_ldap_needtls | lower }}
+  },
+{% endif %}
+
+{% if semaphore_auth_provider == "oauth" %}
+  "oauth": {
+    "provider": "{{ semaphore_oauth_provider }}",
+    "client_id": "{{ semaphore_oauth_client_id }}",
+    "client_secret": "{{ semaphore_oauth_client_secret }}",
+    "redirect_url": "{{ semaphore_oauth_redirect_url }}",
+    "scopes": "{{ semaphore_oauth_scopes }}",
+    "auth_url": "{{ semaphore_oauth_auth_url }}",
+    "token_url": "{{ semaphore_oauth_token_url }}",
+    "userinfo_url": "{{ semaphore_oauth_userinfo_url }}"
+  },
+{% endif %}
+
+  "port": "{{ semaphore_port }}",
+  "interface": "{{ semaphore_bind_address }}",
+
+{% if semaphore_tls_enabled %}
+  "tls": true,
+  "tls_cert_file": "{{ semaphore_tls_cert_file }}",
+  "tls_key_file": "{{ semaphore_tls_key_file }}",
+  "https_redirect": {{ semaphore_tls_force_redirect | lower }},
+{% endif %}
+
+  "tmp_path": "{{ semaphore_tmp_path }}",
+  "cookie_hash": "{{ semaphore_cookie_hash }}",
+  "cookie_encryption": "{{ semaphore_cookie_encryption }}",
+  "access_key_encryption": "{{ semaphore_access_key_encryption }}",
+  "ldap_binddn": "{{ semaphore_ldap_binddn }}",
+  "ldap_bindpassword": "{{ semaphore_ldap_bindpassword }}",
+  "ldap_server": "{{ semaphore_ldap_server }}",
+  "ldap_searchdn": "{{ semaphore_ldap_searchdn }}",
+  "ldap_searchfilter": "{{ semaphore_ldap_searchfilter }}",
+  "ldap_mappings": {
+    "dn": "",
+    "mail": "",
+    "uid": "",
+    "cn": ""
+  },
+  "telegram_chat": "{{ semaphore_telegram_chat }}",
+  "telegram_token": "{{ semaphore_telegram_token }}",
+  "max_parallel_tasks": {{ semaphore_max_parallel_tasks }},
+  "telegram_alert": {{ semaphore_telegram_alert | lower }},
+
+{% if semaphore_slack_enabled | bool %}
+  "slack_alert": true,
+  "slack_url": "{{ semaphore_slack_webhook_url }}",
+{% else %}
+  "slack_alert": false,
+{% endif %}
+
+  "ssh_config_path": "{{ semaphore_ssh_config_path }}",
+  "demo_mode": {{ semaphore_demo_mode | lower }}
+}

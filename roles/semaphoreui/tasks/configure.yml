@@ -1,0 +1,18 @@
+---
+- name: Warn if Semaphore is exposed without TLS
+  ansible.builtin.debug:
+    msg: >
+      SECURITY WARNING:
+      Semaphore is exposed on {{ semaphore_bind_address }}:{{ semaphore_port }}
+      without TLS enabled. Consider enabling HTTPS or binding to 127.0.0.1.
+  when:
+    - not semaphore_tls_enabled | bool
+    - semaphore_bind_address != "127.0.0.1"
+
+- name: Render semaphore config.json
+  ansible.builtin.template:
+    src: config.json.j2
+    dest: "{{ semaphore_config_dir }}/config.json"
+    owner: "{{ semaphore_user }}"
+    group: "{{ semaphore_group }}"
+    mode: "0644"

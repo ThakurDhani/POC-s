@@ -1,0 +1,92 @@
+---
+- name: Validate supported OS family
+  ansible.builtin.assert:
+    that:
+      - ansible_os_family in ['Debian', 'RedHat', 'Amazon']
+    fail_msg: >
+      Unsupported OS family {{ ansible_os_family }}.
+      Supported OS families: Debian, RedHat, Amazon.
+
+- name: Install dependencies
+  ansible.builtin.package:
+    name: "{{ semaphore_packages_common }}"
+    state: present
+
+- name: Check PostgreSQL availability using pg_isready
+  ansible.builtin.command: >
+    pg_isready -h {{ pg_host }} -p {{ pg_port }}
+  register: pg_ready
+  changed_when: false
+  failed_when: false
+  when: semaphore_db_dialect == "postgres"
+
+- name: Fail if PostgreSQL is not reachable
+  ansible.builtin.fail:
+    msg: |
+      PostgreSQL is not reachable on {{ pg_host }}:{{ pg_port }}.
+      Please install and configure PostgreSQL using:
+      https://github.com/OT-OSM/postgresql.git
+  when:
+    - semaphore_db_dialect == "postgres"
+    - pg_ready.rc != 0
+
+# -------------------------------------------------
+# MySQL Preflight Check
+# -------------------------------------------------
+
+- name: Check MySQL availability
+  ansible.builtin.command: >
+    mysqladmin ping
+    -h {{ mysql_host }}
+    -P {{ mysql_port }}
+    -u {{ mysql_user }}
+    -p{{ mysql_pass }}
+  register: mysql_ready
+  changed_when: false
+  failed_when: false
+  when: semaphore_db_dialect == "mysql"
+
+- name: Fail if MySQL is not reachable
+  ansible.builtin.fail:
+    msg: |
+      MySQL is not reachable on {{ mysql_host }}:{{ mysql_port }}.
+      Please install and configure MySQL on the target system.
+  when:
+    - semaphore_db_dialect == "mysql"
+    - mysql_ready.rc != 0
+
+# -------------------------------------------------
+# Preflight: Generate encryption & cookie secrets
+# -------------------------------------------------
+
+- name: Generate access key encryption if not provided
+  ansible.builtin.set_fact:
+    semaphore_access_key_encryption: "{{ lookup('password', '/dev/null length=32 chars=ascii_letters') | b64encode }}"
+  when: semaphore_access_key_encryption | length == 0
+
+- name: Generate cookie hash if not provided
+  ansible.builtin.set_fact:
+    semaphore_cookie_hash: "{{ lookup('password', '/dev/null length=32 chars=ascii_letters') | b64encode }}"
+  when: semaphore_cookie_hash | length == 0
+
+- name: Generate cookie encryption key if not provided
+  ansible.builtin.set_fact:
+    semaphore_cookie_encryption: "{{ lookup('password', '/dev/null length=32 chars=ascii_letters') | b64encode }}"
+  when: semaphore_cookie_encryption | length == 0
+
+- name: Validate Slack webhook when enabled
+  ansible.builtin.assert:
+    that:
+      - semaphore_slack_webhook_url is defined
+      - semaphore_slack_webhook_url | length > 10
+    fail_msg: "Slack webhook URL must be provided when Slack notifications are enabled"
+  when: semaphore_slack_enabled | bool
+
+- name: Validate Email settings when enabled
+  ansible.builtin.assert:
+    that:
+      - semaphore_email_host is defined
+      - semaphore_email_port is defined
+      - semaphore_email_from is defined
+    fail_msg: "Email configuration is incomplete"
+  when: semaphore_email_enabled | bool

@@ -1,0 +1,96 @@
+---
+# -------------------------------------------------
+# Validate restore inputs
+# -------------------------------------------------
+- name: Validate restore inputs
+  ansible.builtin.assert:
+    that:
+      - semaphore_backup_dir | length > 0
+      - semaphore_access_key_encryption != "changeme-access-key-encryption"
+    fail_msg: >
+      RESTORE ERROR:
+      Backup directory or encryption key is missing.
+      Restore cannot proceed safely.
+
+# -------------------------------------------------
+# Check if config backup exists
+# -------------------------------------------------
+- name: Check if semaphore config backup exists
+  ansible.builtin.stat:
+    path: "{{ semaphore_backup_dir }}/config.json"
+  register: restore_config_file
+
+# -------------------------------------------------
+# Restore Semaphore config.json
+# -------------------------------------------------
+- name: Restore semaphore config.json from backup
+  ansible.builtin.copy:
+    src: "{{ semaphore_backup_dir }}/config.json"
+    dest: "{{ semaphore_config_dir }}/config.json"
+    owner: "{{ semaphore_user }}"
+    group: "{{ semaphore_group }}"
+    mode: "0644"
+    remote_src: true
+  when:
+    - semaphore_restore_config | bool
+    - restore_config_file.stat.exists
+
+# -------------------------------------------------
+# Check if PostgreSQL backup exists
+# -------------------------------------------------
+- name: Check if PostgreSQL backup exists
+  ansible.builtin.stat:
+    path: "{{ semaphore_backup_dir }}/postgres.sql"
+  register: restore_pg_file
+
+# -------------------------------------------------
+# Restore PostgreSQL database
+# -------------------------------------------------
+- name: Restore PostgreSQL database from backup
+  ansible.builtin.command: >
+    psql
+    -h {{ pg_host }}
+    -U {{ pg_user }}
+    -d {{ pg_db }}
+    -f {{ semaphore_backup_dir }}/postgres.sql
+  environment:
+    PGPASSWORD: "{{ pg_pass }}"
+  become: true
+  become_user: postgres
+  when:
+    - semaphore_restore_db | bool
+    - semaphore_db_dialect == "postgres"
+    - restore_pg_file.stat.exists
+
+# -------------------------------------------------
+# Check if MySQL backup exists
+# -------------------------------------------------
+- name: Check if MySQL backup exists
+  ansible.builtin.stat:
+    path: "{{ semaphore_backup_dir }}/mysql.sql"
+  register: restore_mysql_file
+
+# -------------------------------------------------
+# Restore MySQL database
+# -------------------------------------------------
+- name: Restore MySQL database from backup
+  ansible.builtin.command: >
+    mysql
+    -h {{ mysql_host }}
+    -u {{ mysql_user }}
+    -p{{ mysql_pass }}
+    {{ mysql_db }}
+    < {{ semaphore_backup_dir }}/mysql.sql
+  when:
+    - semaphore_restore_db | bool
+    - semaphore_db_dialect == "mysql"
+    - restore_mysql_file.stat.exists
+
+# -------------------------------------------------
+# Restore completed
+# -------------------------------------------------
+- name: Restore completed
+  ansible.builtin.debug:
+    msg: >
+      Semaphore restore completed.
+      Configuration and database were restored where backups were available.

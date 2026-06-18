@@ -1,0 +1,157 @@
+---
+# Semaphore release version to install
+semaphore_version: "2.14.12"
+
+# System user and group under which Semaphore service will run
+semaphore_user: semaphore
+semaphore_group: semaphore
+
+# Core filesystem locations for Semaphore installation
+semaphore_install_dir: /opt/semaphore      # Directory where semaphore binary is placed
+semaphore_config_dir: /etc/semaphore       # Directory for config.json and related configs
+semaphore_data_dir: /var/lib/semaphore     # Directory for application data (DB files if bolt is used, etc.)
+semaphore_tmp_path: "/tmp/semaphore"       # Temporary path used by Semaphore for scratch data
+
+# Database dialect to use for Semaphore.
+# Supported values: "postgres", "mysql"
+semaphore_db_dialect: mysql
+
+# PostgreSQL connection details (used when semaphore_db_dialect == "postgres")
+pg_host: "127.0.0.1"
+pg_port: 5432
+pg_user: "semaphore"
+pg_pass: "semaphore"
+pg_db: "semaphore"
+
+# MySQL connection details (used when semaphore_db_dialect == "mysql")
+mysql_host: "127.0.0.1"
+mysql_port: 3306
+mysql_user: "semaphore"
+mysql_pass: "Semaphore@123"
+mysql_db: "semaphore"
+
+
+# Security-related secrets for cookies and access keys.
+# In production, these should be overridden with strong random values.
+semaphore_cookie_hash: "iDcVQZjEvDT9AZaWHR2dxJBlEx4RayheRAAfLroV32c="
+semaphore_cookie_encryption: "hMwZ3vSt+JbsbCfz/wd/CJtj1zbR4sY0chKlLg2QRNo="
+semaphore_access_key_encryption: "UE2v6SVIoW5LGEvIqpc2AxUGNVTe+MmSDF5qkrbJTW8="
+
+# Telegram alerting configuration.
+# Used for sending notifications to a Telegram chat.
+semaphore_telegram_chat: ""       # Chat ID for Telegram notifications
+semaphore_telegram_token: ""      # Bot token for Telegram integration
+semaphore_telegram_alert: false   # Enable/disable Telegram-based alerts
+
+# Maximum number of tasks that can be executed in parallel.
+# 0 means "no explicit limit" (use Semaphore default behavior).
+semaphore_max_parallel_tasks: 0
+
+# Optional path to SSH config file used by Semaphore
+semaphore_ssh_config_path: ""
+
+# Enable/demo mode flag. Should remain false in production.
+semaphore_demo_mode: false
+
+
+# -------------------------------------------------
+# TLS / HTTPS Configuration (Data in Motion Security)
+# -------------------------------------------------
+
+# Enable HTTPS/TLS for Semaphore UI
+semaphore_tls_enabled: false
+
+# TLS certificate & key paths (required if TLS is enabled)
+semaphore_tls_cert_file: ""
+semaphore_tls_key_file: ""
+
+# Optional: Force HTTPS redirects
+semaphore_tls_force_redirect: true
+
+# Network binding (security hardening)
+# Default: bind to all interfaces
+semaphore_bind_address: "0.0.0.0"
+semaphore_port: 3000
+
+# -------------------------------------------------
+# Authentication Configuration
+# -------------------------------------------------
+
+# Supported values: local, ldap, oauth
+semaphore_auth_provider: local
+
+# -------------------------
+# Local Authentication
+# -------------------------
+semaphore_local_auth_enabled: true
+
+# -------------------------
+# LDAP Authentication
+# -------------------------
+semaphore_ldap_enable: false
+semaphore_ldap_binddn: ""
+semaphore_ldap_bindpassword: ""
+semaphore_ldap_server: ""
+semaphore_ldap_searchdn: ""
+semaphore_ldap_searchfilter: ""
+semaphore_ldap_needtls: false
+
+# -------------------------
+# OAuth / OIDC Authentication
+# -------------------------
+semaphore_oauth_enable: false
+
+# Supported providers: github, gitlab, google
+semaphore_oauth_provider: ""
+
+semaphore_oauth_client_id: ""
+semaphore_oauth_client_secret: ""
+semaphore_oauth_redirect_url: ""
+semaphore_oauth_scopes: ""
+semaphore_oauth_auth_url: ""
+semaphore_oauth_token_url: ""
+semaphore_oauth_userinfo_url: ""
+
+# -------------------------------------------------
+# Semaphore Admin User (UI Bootstrap)
+# -------------------------------------------------
+
+# Whether role should create admin user or not
+semaphore_create_admin_user: true
+
+# Admin username
+semaphore_admin_user: admin
+
+# Admin password:
+# 1) Uses vault_semaphore_admin_password if available
+# 2) Falls back to 'admin' ONLY if not defined (safe for first bootstrap)
+semaphore_admin_password: "{{ vault_semaphore_admin_password | default('admin') }}"
+
+semaphore_admin_name: "semaphore"
+semaphore_admin_email: admin@gmail.com
+
+# -------------------------------------------------
+# Disaster Recovery / Restore Configuration
+# -------------------------------------------------
+
+# Enable restore mode (disabled by default)
+semaphore_restore_enabled: false
+
+# Restore Semaphore config.json from backup
+semaphore_restore_config: false
+semaphore_config_backup_path: ""
+
+# Restore database from dump
+semaphore_restore_db: false
+semaphore_backup_dir: ""
+semaphore_db_backup_path: ""
+
+# Supported DB dump types:
+# postgres: pg_dump (.sql)
+# mysql: mysqldump (.sql)
+
+# ---------------- Slack Notifications ----------------
+semaphore_slack_enabled: false
+semaphore_slack_webhook_url: "https://hooks.slack.com/services/xxxxxxx"
+
+semaphore_email_enabled: false

@@ -1,0 +1,9 @@
+---
+# Internal / role-level constants (not normally overridden by end users)
+# Common OS packages required for Semaphore to run
+semaphore_packages_common:
+  - wget
+  - tar
+# Systemd service details
+semaphore_service_name: semaphore
+semaphore_service_unit_path: /etc/systemd/system/semaphore.service

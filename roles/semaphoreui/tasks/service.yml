@@ -1,0 +1,40 @@
+---
+- name: Install semaphore systemd service unit
+  ansible.builtin.template:
+    src: semaphore.service.j2
+    dest: "{{ semaphore_service_unit_path }}"
+    mode: "0644"
+  notify: Reload systemd
+
+- name: Flush handlers before starting semaphore
+  ansible.builtin.meta: flush_handlers
+
+- name: Ensure semaphore service is enabled and running
+  ansible.builtin.systemd:
+    name: "{{ semaphore_service_name }}"
+    state: started
+    enabled: true
+
+- name: Check if admin user exists
+  ansible.builtin.shell: |
+    mysql -u {{ mysql_user }} -p'{{ mysql_pass }}' {{ mysql_db }} \
+    -Nse "SELECT COUNT(*) FROM user WHERE username='{{ semaphore_admin_user }}';"
+  register: semaphore_admin_exists
+  changed_when: false
+  when:
+    - semaphore_db_dialect == "mysql"
+
+- name: Create Semaphore admin user
+  ansible.builtin.command: >
+    {{ semaphore_install_dir }}/semaphore user add
+    --config {{ semaphore_config_dir }}/config.json
+    --admin
+    --login {{ semaphore_admin_user }}
+    --name "{{ semaphore_admin_name }}"
+    --email {{ semaphore_admin_email }}
+    --password {{ semaphore_admin_password }}
+  become: true
+  when:
+    - semaphore_create_admin_user | bool
+    - semaphore_db_dialect == "mysql"
+    - semaphore_admin_exists.stdout == "0"
